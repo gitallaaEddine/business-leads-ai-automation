@@ -1,55 +1,69 @@
-const BusinessScraper = require('./scraper');
-const FileUtils = require('./fileUtils');
+const fs = require("fs");
+const BusinessScraper = require("./scraper");
+const FileUtils = require("./fileUtils");
 
 // Parse command line arguments
 function parseArguments() {
   const args = process.argv.slice(2);
   const options = {
-    query: "rental mobil",
+    query: "restaurant new york",
     maxResults: 20,
-    generateMarketing: false,
-    marketingContent: "",
-    callToAction: ""
+    campaignName: null,
   };
 
   for (let i = 0; i < args.length; i++) {
     switch (args[i]) {
-      case '-q':
-      case '--query':
+      case "-q":
+      case "--query":
         options.query = args[i + 1];
         i++;
         break;
-      case '-l':
-      case '--length':
+      case "-l":
+      case "--length":
         const length = parseInt(args[i + 1]) || 20;
         options.maxResults = Math.min(length, 100); // Max 100 results
         i++;
         break;
-      case '-m':
-      case '--marketing':
-        options.generateMarketing = true;
-        options.marketingContent = args[i + 1] || "";
+      case "-n":
+      case "--name":
+        options.campaignName = args[i + 1];
         i++;
         break;
-      case '-c':
-      case '--cta':
-        options.callToAction = args[i + 1] || "";
-        break;
-      case '-h':
-      case '--help':
+      case "-h":
+      case "--help":
         console.log(`
-Usage: node src/cli.js [options]
+Business Leads Scraper - Google Maps Lead Generation Tool
+
+Usage: node index.js [options]
 
 Options:
-  -q, --query <string>     Search query (default: "rental mobil")
+  -q, --query <string>     Search query (default: "restaurant new york")
   -l, --length <number>    Number of results to scrape (default: 20, max: 100)
-  -m, --marketing <text>   Marketing content + Generate AI marketing templates
-  -c, --cta <text>        Call to action (required if -m is used)
-  -h, --help              Show this help message
+  -n, --name <string>      Campaign name (optional, auto-generated if not provided)
+  -h, --help               Show this help message
 
 Examples:
-  node index.js -q "Rental Mobil Jakarta" -l 50
-  node index.js -q "Rental Mobil Jakarta" -l 10 -m "Penawaran Sistem Rental Mobil Include Landing Page dengan Harga Promo untuk pendaftar pertama 2.000.000/Tahun sudah termasuk server dan custom domain. fitur2 utema ada Manajemen Garasi, Manajemen Mobil, Manajemen Driver, Manajemen Booking, Report Lengkap, dan masih banyak lagi" -c "Jadwalkan Demo Gratis Sekarang"
+  # USA searches
+  node index.js -q "Restaurant New York" -l 50
+  node index.js -q "Dental Clinic Los Angeles" -l 30
+  node index.js -q "Auto Repair Chicago" -l 20 -n "Chicago_Auto_Q1"
+  
+  # Europe searches  
+  node index.js -q "Restaurant Paris" -l 50
+  node index.js -q "Auto Repair London" -l 30
+  node index.js -q "Dental Clinic Berlin" -l 25
+  
+  # Middle East searches
+  node index.js -q "Restaurant Dubai" -l 50
+  node index.js -q "Real Estate Agency Abu Dhabi" -l 30
+  node index.js -q "Auto Repair Riyadh" -l 20
+
+Output:
+  Results are saved in organized campaign folders:
+  output/campaign_<name>_<timestamp>/
+    ├── leads.json        (structured lead data)
+    ├── leads.csv         (spreadsheet format)
+    └── campaign_info.json (campaign metadata)
         `);
         process.exit(0);
         break;
@@ -64,73 +78,78 @@ async function main() {
   const options = parseArguments();
   const scraper = new BusinessScraper();
 
-  try {
-    console.log(`Starting business scraper...`);
-    console.log(`Query: "${options.query}"`);
-    console.log(`Max Results: ${options.maxResults}`);
-    console.log(`Generate Marketing: ${options.generateMarketing ? 'Yes' : 'No'}`);
+  console.log("\n🔍 Business Leads Scraper");
+  console.log("═".repeat(50));
+  console.log(`Query: "${options.query}"`);
+  console.log(`Max Results: ${options.maxResults}`);
 
-    // Scrape with parameters
+  try {
+    // Scrape Google Maps
+    console.log("\n📊 Scraping Google Maps...");
     await scraper.scrapeGoogleMaps(options.query, options.maxResults);
 
-    // Process dan clean data
+    // Process and clean data
     const processedData = await scraper.processResults();
 
-    // Save ke file
-    const filename = `${options.query.replace(/\s+/g, '_').toLowerCase()}_leads`;
-    const savedFiles = await FileUtils.saveToFile(processedData, filename);
-
-    console.log(
-      `\nScraping completed! Found ${processedData.length} potential leads.`
-    );
-    console.log(`Target: ${options.maxResults}, Actual: ${processedData.length}`);
-    console.log("Leads include: all businesses (with and without websites)");
-
-    // Generate marketing templates if requested
-    if (options.generateMarketing) {
-      console.log('\n🤖 Generating AI marketing templates...');
-      
-      if (!options.marketingContent) {
-        console.log('❌ Error: Marketing content (-m) is required when using marketing feature');
-        return;
-      }
-      
-      const MarketingAutomation = require('./marketing');
-      const marketing = new MarketingAutomation();
-      
-      // Load the scraped leads
-      console.log(`Loading leads from: ${savedFiles.jsonFile}`);
-      const leads = await marketing.loadLeads(savedFiles.jsonFile);
-      console.log(`Loaded leads type: ${typeof leads}, length: ${leads ? leads.length : 'undefined'}`);
-      
-      if (leads && leads.length > 0) {
-        console.log(`Processing ${leads.length} leads for marketing...`);
-        console.log(`Marketing Content: ${options.marketingContent.substring(0, 100)}...`);
-        console.log(`Call to Action: ${options.callToAction || 'Auto-generated by AI'}`);
-        
-        // Generate marketing templates with custom content
-        const marketingData = await marketing.generateMarketingTemplatesWithContent(
-          leads, 
-          options.marketingContent, 
-          options.callToAction
-        );
-        
-        if (marketingData.length > 0) {
-          // Save marketing templates
-          const marketingFilename = `${options.query.replace(/\s+/g, '_').toLowerCase()}_marketing`;
-          await marketing.saveMarketingTemplates(marketingData, marketingFilename);
-          
-          console.log(`✅ Generated ${marketingData.length} marketing templates`);
-        } else {
-          console.log('⚠️ No marketing templates generated (check OpenAI configuration)');
-        }
-      } else {
-        console.log('❌ No leads found for marketing generation');
-        console.log('Leads data:', leads);
-      }
+    if (processedData.length === 0) {
+      console.log("\n❌ No leads found. Try adjusting your search query.");
+      return;
     }
+
+    // Create campaign folder
+    const timestamp = Date.now();
+    const campaignName =
+      options.campaignName ||
+      options.query.replace(/[^a-zA-Z0-9]/g, "_").substring(0, 30);
+    const outputDir = `output/campaign_${campaignName}_${timestamp}`;
+
+    if (!fs.existsSync("output")) {
+      fs.mkdirSync("output");
+    }
+    fs.mkdirSync(outputDir, { recursive: true });
+
+    // Save results
+    const savedFiles = await FileUtils.saveToCampaign(processedData, outputDir);
+
+    // Save campaign info
+    const campaignInfo = {
+      name: campaignName,
+      query: options.query,
+      maxResults: options.maxResults,
+      actualResults: processedData.length,
+      createdAt: new Date().toISOString(),
+      outputPath: outputDir,
+    };
+    fs.writeFileSync(
+      `${outputDir}/campaign_info.json`,
+      JSON.stringify(campaignInfo, null, 2)
+    );
+
+    // Success summary
+    console.log("\n✅ Scraping Complete!");
+    console.log("─".repeat(50));
+    console.log(`📊 Leads Found: ${processedData.length}`);
+    console.log(`📁 Output Folder: ${outputDir}`);
+    console.log(`📄 Files Created:`);
+    console.log(`   • ${savedFiles.jsonFile}`);
+    console.log(`   • ${savedFiles.csvFile}`);
+    console.log(`   • ${outputDir}/campaign_info.json`);
+
+    // Quick stats
+    const withPhone = processedData.filter((l) => l.phone).length;
+    const withWebsite = processedData.filter((l) => l.website).length;
+    const withEmail = processedData.filter(
+      (l) => l.possibleEmails && l.possibleEmails.length > 0
+    ).length;
+
+    console.log("\n📈 Quick Stats:");
+    console.log(`   • With Phone: ${withPhone}/${processedData.length}`);
+    console.log(`   • With Website: ${withWebsite}/${processedData.length}`);
+    console.log(
+      `   • With Possible Emails: ${withEmail}/${processedData.length}`
+    );
   } catch (error) {
-    console.error("Error in main process:", error);
+    console.error("\n❌ Error:", error.message);
   } finally {
     await scraper.close();
   }
@@ -142,4 +161,4 @@ module.exports = { main, parseArguments };
 // Run if this file is executed directly
 if (require.main === module) {
   main().catch(console.error);
-} 
+}

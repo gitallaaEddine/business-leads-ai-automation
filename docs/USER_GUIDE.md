@@ -1,105 +1,159 @@
-# Business Leads AI - Panduan Penggunaan
+# Business Leads Scraper - User Guide
 
-## 🚀 Cara Memulai
+## 🚀 Getting Started
 
-### 1. Instalasi
+### 1. Installation
+
 ```bash
 npm install
-npm run web
 ```
 
-### 2. Buka Browser
-Kunjungi: `http://localhost:3000`
+### 2. Run Your First Scrape
 
-## 📱 Fitur Utama
+```bash
+node index.js -q "Restaurant New York" -l 20
+```
 
-### Dashboard Utama
-- **Total Kampanye**: Jumlah kampanye yang sudah dibuat
-- **Total Leads**: Jumlah leads yang berhasil dikumpulkan
-- **Priority Leads**: Leads berkualitas tinggi
-- **Rata-rata Skor**: Kualitas leads secara keseluruhan
+## 📱 CLI Commands
 
-### Membuat Kampanye Baru
-1. Klik tombol **"New Campaign"**
-2. Isi form:
-   - **Nama Kampanye**: Misal "Restaurant Jakarta Q1 2024"
-   - **Industri**: Pilih dari dropdown
-   - **Lokasi**: Area target (Jakarta, Bandung, dll)
-   - **Search Query**: Kata kunci pencarian
-   - **Jumlah Leads**: Target leads yang diinginkan
-   - **Gaya Kampanye**: Balanced/Aggressive/Conservative
-   - **Layanan Anda**: Deskripsi singkat produk/jasa
+### Basic Usage
 
-3. Klik **"Create Campaign"**
+```bash
+node index.js [options]
+```
 
-### Mengelola Leads
-1. Masuk ke tab **"Leads"**
-2. Pilih kampanye dari dropdown
-3. Filter berdasarkan:
-   - **Priority Level**: Kualitas leads
-   - **Minimum Score**: Skor minimal
+### Options
 
-### Export Kontak
-- **CSV**: Untuk spreadsheet
-- **JSON**: Untuk aplikasi lain
-- **vCard**: Langsung simpan ke kontak HP ⭐
+| Option     | Short | Description                             | Default               |
+| ---------- | ----- | --------------------------------------- | --------------------- |
+| `--query`  | `-q`  | Search query (business type + location) | "restaurant new york" |
+| `--length` | `-l`  | Number of results to scrape (max 100)   | 20                    |
+| `--name`   | `-n`  | Campaign name for output folder         | auto-generated        |
+| `--help`   | `-h`  | Show help message                       | -                     |
 
-## 📞 Export Kontak ke HP
+### Examples
 
-### Format vCard
-Setiap lead bisa di-export sebagai file `.vcf` yang bisa langsung disimpan ke kontak HP:
+```bash
+# USA searches
+node index.js -q "Dental Clinic Los Angeles" -l 30
+node index.js -q "Auto Repair Chicago" -l 50 -n "Chicago_Auto_Q1"
+node index.js -q "Restaurant Manhattan" -l 25
 
-1. Pilih lead yang diinginkan
-2. Klik **"Export vCard"**
-3. File akan otomatis ter-download
-4. Buka file di HP untuk menyimpan kontak
+# Europe searches
+node index.js -q "Auto Repair London" -l 30
+node index.js -q "Restaurant Paris" -l 50
+node index.js -q "Dental Clinic Berlin" -l 25
 
-### Isi Kontak vCard:
-- Nama bisnis
-- Nomor telepon
-- Alamat lengkap
-- Website (jika ada)
-- Rating Google Maps
-- Catatan khusus
+# Middle East searches
+node index.js -q "Restaurant Dubai" -l 50
+node index.js -q "Real Estate Agency Abu Dhabi" -l 30
+node index.js -q "Auto Repair Riyadh" -l 20
+```
 
-## 🔧 Tips Penggunaan
+## 📁 Output Structure
 
-### Kampanye Efektif
-- Gunakan kata kunci spesifik
-- Mulai dengan 10-20 leads untuk testing
-- Fokus pada leads dengan skor >70
+Results are saved in organized campaign folders:
 
-### Manajemen Leads
-- Hubungi priority leads dalam 24 jam
-- Gunakan template AI yang sudah dibuat
-- Update status leads secara berkala
+```
+output/
+└── campaign_<name>_<timestamp>/
+    ├── leads.json         # Structured lead data
+    ├── leads.csv          # Spreadsheet format
+    └── campaign_info.json # Campaign metadata
+```
 
-### Mobile Usage
-- Dashboard responsive untuk HP
-- Export vCard langsung dari mobile
-- Notifikasi real-time
+### JSON Output Format
+
+```json
+{
+  "id": 1,
+  "name": "Business Name",
+  "address": "123 Main Street",
+  "phone": "+1 555 123 4567",
+  "rating": "4.7",
+  "website": "https://example.com",
+  "referenceLink": "https://google.com/maps/place/...",
+  "hasWebsite": true,
+  "possibleEmails": ["info@example.com"],
+  "source": "Google Maps",
+  "scrapedAt": "2025-12-26T10:30:00.000Z"
+}
+```
+
+### CSV Output
+
+The CSV file can be opened in Excel, Google Sheets, or any spreadsheet application with columns:
+
+- ID, Name, Address, Phone, Rating, Website, Reference Link, Has Website, Possible Emails, Source, Scraped At
+
+## 🌍 Supported Markets
+
+### USA
+
+- New York, Los Angeles, San Francisco, Chicago, Houston, Miami, Boston, Seattle, Dallas, Atlanta, Denver, Phoenix, Las Vegas, Washington DC
+
+### Europe
+
+- London, Paris, Berlin, Munich, Frankfurt, Amsterdam, Rotterdam, Milan, Rome, Madrid, Barcelona, Brussels, Vienna, Zurich, Geneva
+
+### Middle East
+
+- Dubai, Abu Dhabi, Doha, Riyadh, Jeddah, Kuwait City, Manama, Muscat
+
+## 🔧 Tips for Best Results
+
+### Effective Search Queries
+
+- **Be specific**: Use "Restaurant Manhattan" instead of just "Restaurant"
+- **Include location**: Always add city name for targeted results
+- **Use business type**: "Dental Clinic", "Auto Repair", "Real Estate Agency"
+
+### Recommended Workflow
+
+1. Start with 10-20 leads for testing
+2. Review the results in the JSON/CSV file
+3. Scale up to 50-100 leads once satisfied
+4. Use the `-n` flag to organize different campaigns
+
+### Data Quality
+
+- Leads with phone numbers are best for direct outreach
+- Leads with websites can be researched further
+- Use the `hasWebsite` field to filter leads
+- Google Maps reference links are always included for verification
 
 ## ❓ Troubleshooting
 
-### Dashboard Tidak Muncul
-- Pastikan server berjalan (`npm run web`)
-- Cek port 3000 tidak digunakan aplikasi lain
-- Refresh browser
+### No Results Found
 
-### Tidak Ada Data
-- Buat kampanye terlebih dahulu
-- Tunggu proses scraping selesai
-- Periksa koneksi internet
+- Check your internet connection
+- Try a different search query
+- Make sure the location is spelled correctly
 
-### Export Gagal
-- Pastikan ada data untuk di-export
-- Coba format export yang berbeda
-- Periksa permission download browser
+### Browser Errors
 
-## 📱 Kontak Support
-- GitHub Issues untuk bug report
-- Email: support@businessleads.ai
-- WhatsApp: +62-xxx-xxx-xxxx
+- Ensure Puppeteer is installed: `npm install puppeteer`
+- On Linux servers, you may need additional dependencies
+
+### Slow Scraping
+
+- Reduce the number of results with `-l`
+- Google Maps may rate-limit frequent requests
+- Wait a few minutes between large scrapes
+
+## 📝 Quick Reference
+
+```bash
+# Show help
+node index.js -h
+
+# Quick 10-lead test
+node index.js -q "Coffee Shop Boston" -l 10
+
+# Full campaign with custom name
+node index.js -q "Plumber Miami" -l 50 -n "Miami_Plumbers_Dec2025"
+```
 
 ---
-*Panduan singkat untuk penggunaan Business Leads AI Dashboard*
+
+_Simple CLI tool for Google Maps lead generation_
