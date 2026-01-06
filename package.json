@@ -6,6 +6,8 @@
     "scripts": {
         "start": "node index.js",
         "dev": "nodemon index.js",
+        "web": "node src/web/server.js",
+        "web:dev": "nodemon src/web/server.js",
         "test": "node test.js",
         "help": "node index.js -h"
     },
@@ -20,6 +22,7 @@
     "license": "MIT",
     "dependencies": {
         "dotenv": "^17.0.1",
+        "express": "^4.22.1",
         "puppeteer": "^22.8.2"
     },
     "devDependencies": {
